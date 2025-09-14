@@ -1,97 +1,180 @@
-from dataclasses import dataclass
 
+from pathlib import Path
+import os,json
+import pygame
+import time
 
-import pandas as pd
+folder = Path(r"C:\Users\User\PythonLesson4exer\musics")
 
-
-from functools import reduce
-
-df=pd.read_excel("session6_homework_inventory.xlsx")
-
-data_list=df.to_dict(orient="records")
-
+files=list(folder.iterdir())
 
 
 
-@dataclass(order=True)
-class InventoryItem:
-    name: str
-    qty: int
-    price: float
+class Music:
 
-    def __post_init__(self):
-        if self.qty<=0 or self.price<=0:
-            raise ValueError("Quantity and price must be greater than zero")
-
+    def __init__(self,username):
+        self.username=username
+        self.selected_music = ""
+        self.is_list_selected = False
+        self.is_mp3 = False
+        self.is_wav = False
 
 
-class Warehouse:
-    __slots__ = ("__items",)
+    def select_music_from_list(self):
+        while True:
 
-    def __init__(self):
-        self.__items: dict[str, InventoryItem] = {}  #bu kodda bu, parametrsiz custom constructor-dur
-
-    def add_all(self, item: InventoryItem):
-        self.__items[item.name] = item
-
-    def add_item(self, item: InventoryItem):
-        if item.name in self.__items:
-            self.__items[item.name].qty += item.qty
-        else:
-            self.__items[item.name] = item
-
-    def remove_item(self, name: str):
-        if name in self.__items:
-            del self.__items[name]
-
-    def total_value(self):
-        return reduce(lambda x, y: x + y.qty * y.price, self.__items.values(), 0)
-
-    @property
-    def items(self):   # read-only
-        return self.__items
+            with open("data.json", "r", encoding="utf-8") as f:
+                json_data = json.load(f)
 
 
+            if  not self.is_list_selected:
+                raise  Exception ("Ilk once mahni listini secin")
+            choice = int(input("Seçiminizi edin: "))
 
-    @staticmethod
+            if choice == 0:
+                os.system("cls")
+                self.choice_music_list()
+                continue
 
-    def excel_to_csv(path):
-        read_file = pd.read_excel(path)
-
-        read_file.to_csv("Test.csv", index=None, header=True)
-
-        return read_file
-
-    @classmethod
-    def from_csv(cls,path):
-
-        df=pd.read_csv(path)
-
-        data_list = df.to_dict(orient="records")
+            found=False
 
 
-        warehouse=cls()
-        for inv_item in data_list:
-            warehouse.add_all(InventoryItem(**inv_item))
-        return warehouse
+            all = list(json_data[self.username].items())
+
+            if not (1 <= choice <= len(all)):
+                print("Seçiminiz yanlışdır")
+                continue
+
+            file_name, time = all[choice - 1]
+            # print(self.selected_music)
+
+            if self.is_mp3 and file_name.endswith(".mp3"):
+                print(choice, file_name)
+                self.selected_music = file_name
+                found = True
+                self.is_mp3 = False
+
+            elif self.is_wav and file_name.endswith(".wav"):
+                print(choice, file_name)
+                self.selected_music = file_name
+                found = True
+                self.is_wav = False
+
+            if found:
+                print("uğurla seçildi")
+                self.play_selected_music()
+
+            else:
+                print("Seçiminiz yanlışdır ha")
+                continue
+            # self.play_selected_music()
+            break
 
 
-w1 = Warehouse()
+    def choice_music_list(self):
+        while True:
+            with open("data.json","r",encoding="utf-8") as f:
+                json_data=json.load(f)
+                if self.username not in json_data:
+                    json_data.update({f"{self.username}": {f"{file.name}": "00:00" for file in files} })
+                    with open("data.json", "w", encoding="utf-8") as f:
+                        json.dump(json_data, f, ensure_ascii=False, indent=4)
+                elif self.username in json_data:
+                    with open("data.json", "r", encoding="utf-8") as f:
+                        json_data=json.load(f)
+            os.system("cls")
+            self.is_list_selected = True
+            print(f"username:{self.username}")
+            print("1.mp3 mahniları\n2.wav mahnıları \n3.Bütun mahnılar")
+            choice = int(input("Seçiminizi edin : "))
 
-for inv_item in data_list:
-    w1.add_all(InventoryItem(**inv_item))
+            if choice == 1:
+                os.system('cls')
+                print("0.Geri")
 
-w1.add_item(InventoryItem(name="Mouse", qty=1, price=100))
-print(w1.items)
+                all=list(json_data[self.username].items())
 
-w1.remove_item(name="Mouse")
-print(w1.items)
+                for i in range (len(all)):
+                    # print(i+1,all[i])
+                    file_name,time = all[i]
+                    if file_name.endswith(".mp3"):
+                       print(i+1,file_name,time)
+                       self.is_mp3=True
+                       self.is_wav=False
 
-print(w1.total_value())
+                break
 
-w2 = Warehouse.excel_to_csv("session6_homework_inventory.xlsx")
 
-w3=Warehouse.from_csv("Test.csv")
+            elif choice == 2:
+                all = list(json_data[self.username].items())
+                os.system('cls')
+                print("0.Geri")
+                for i in range(len(all)):
+                     file_name, time = all[i]
+                     if file_name.endswith(".wav"):
+                         print(i + 1, file_name, time)
+                         self.is_wav = True
+                         self.is_mp3=False
+                break
 
-print(w3.items)
+            elif choice == 3:
+                all = list(json_data[self.username].items())
+                os.system('cls')
+                print("0.Geri")
+                for i in range(len(all)):
+                    #print(i + 1, files[i].name)
+                    file_name, time = all[i]
+                    print(i + 1, file_name,time)
+                break
+
+
+            else:
+                import time
+
+                print("Seçiminiz yanlışdır, yenidən seçim edin")
+                time.sleep(2)
+                continue
+
+
+    def play_selected_music(self):
+        pygame.mixer.init()
+        pygame.mixer.music.load(fr"{folder}\{self.selected_music}")
+
+        pygame.mixer.music.play()
+
+        input("Dayandırmaq üçün Enter basın...\n")
+
+
+
+        pos = pygame.mixer.music.get_pos() // 1000  # millisaniyəni saniyəyə çevirir
+
+        minutes,seconds = divmod(pos, 60)
+
+
+        with open("data.json", "r", encoding="utf-8") as f:
+            json_data = json.load(f)
+
+
+        played_time=f"{minutes:02d}:{seconds:02d}"
+        print(f"Played:{played_time}")
+
+        json_data[self.username][self.selected_music]=played_time
+        sorted_data = sorted(
+            json_data[self.username].items(),
+            key=lambda x: x[1],
+            reverse=True
+        )
+        sorted_dict = dict(sorted_data)
+
+        json_data[self.username]=sorted_dict
+        pygame.mixer.music.stop()
+
+        with open("data.json", "w", encoding="utf-8") as f:
+            json.dump(json_data, f, ensure_ascii=False, indent=4)
+
+
+user=Music("Murad")
+user.choice_music_list()
+user.select_music_from_list()
+
 
